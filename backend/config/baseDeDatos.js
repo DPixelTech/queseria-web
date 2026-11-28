@@ -1,5 +1,5 @@
 import { BASE_DE_DATOS } from "./constantes.js";
-// Nombre de la base de datos que indica la cadena de conexión:  mongodb+srv://usuario:clave@cluster.mongodb.net/queseria?...
+
 // Devuelve "" si la cadena no indica ninguna.
 export function baseDeLaUri(uri = "") {
   const coincidencia = /^mongodb(?:\+srv)?:\/\/[^/?]+\/([^?]*)/.exec(uri.trim());
