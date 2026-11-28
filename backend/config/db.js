@@ -2,7 +2,7 @@
 import mongoose from "mongoose";
 import { baseDeLaUri, baseElegida } from "./baseDeDatos.js";
 import { config } from "./env.js";
-import { baseDeLaUri, baseElegida } from "./baseDeDatos.js";
+
 
 export async function conectarDB() {
   try {

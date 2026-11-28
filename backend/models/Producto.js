@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { LISTA_UNIDADES } from "../config/constantes.js";
-import mongoose from "mongoose";
+
 
 const productoSchema = new mongoose.Schema({
 
