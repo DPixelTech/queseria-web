@@ -7,9 +7,15 @@ import { redondear } from '../utils/format'
 //    Devuelve la venta guardada.
 //  - Backend básico: no existe endpoint de ventas, así que solo se DESCUENTA EL STOCK con PUT /api/productos/:id
 //    (uno por producto; si alguno falla se devuelve el de los anteriores). Devuelve null: la venta no queda guardada.
-export async function createSale({ lines, products, received, full }) {
+export async function createSale({ lines, products, received, metodoPago = 'efectivo', referenciaPago = '', idempotencyKey, full }) {
   if (full) {
-    const { data } = await api.post('/ventas', { items: lines.map((l) => ({ producto: l._id, cantidad: l.qty })), recibido: received })
+    const { data } = await api.post('/ventas', {
+      items: lines.map((l) => ({ producto: l._id, cantidad: l.qty })),
+      recibido: received,
+      metodoPago,
+      referenciaPago,
+      idempotencyKey,
+    })
     return data
   }
   const hechos = []
@@ -26,4 +32,16 @@ export async function createSale({ lines, products, received, full }) {
     throw error
   }
   return null
+}
+
+export async function getSales(params = {}) {
+  const { data } = await api.get('/ventas', { params })
+  return data
+}
+
+export async function uploadSaleVoucher(id, archivo) {
+  const form = new FormData()
+  form.append('comprobante', archivo)
+  const { data } = await api.post(`/ventas/${id}/comprobante`, form)
+  return data
 }

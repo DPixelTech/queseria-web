@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import DataState from '../components/DataState'
 import Icon from '../components/Icon'
 import ProductCard from '../components/ProductCard'
@@ -12,7 +13,7 @@ import { categoriasPresentes } from '../utils/products'
 // Las categorías de los filtros son las que realmente existen en MongoDB. Registrar productos es del administrador.
 export default function Catalog() {
   const { productos, cargando, error, cargar } = useProducts()
-  const { esAdmin } = useAuth()
+  const { esAdmin, puede } = useAuth()
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState('Todos')
   const [nuevo, setNuevo] = useState(false)
@@ -44,7 +45,13 @@ export default function Catalog() {
           <h2 className="font-title text-xl font-bold text-titulo">Nuestros Productos</h2>
           <p className="mt-1 text-xs text-apagado">{lista.length} {lista.length === 1 ? 'producto' : 'productos'}</p>
         </div>
-        {esAdmin && <button type="button" className="boton-oro shrink-0" onClick={() => setNuevo(true)}><Icon name="mas" size={14} />Agregar Nuevo Producto</button>}
+        {esAdmin ? (
+          <button type="button" className="boton-oro shrink-0" onClick={() => setNuevo(true)}><Icon name="mas" size={14} />Agregar Nuevo Producto</button>
+        ) : (
+          puede('solicitudes') && (
+            <Link to="/solicitudes" className="boton-suave shrink-0"><Icon name="mas" size={14} />Solicitar Producto</Link>
+          )
+        )}
       </div>
 
       <DataState loading={cargando} error={error} onRetry={cargar} label="Cargando productos…">

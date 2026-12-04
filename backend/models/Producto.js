@@ -6,9 +6,10 @@ const productoSchema = new mongoose.Schema({
 
   nombre:      { type: String, required: true, trim: true, maxlength: 120 },
   descripcion: { type: String, default: "", trim: true, maxlength: 500 },
-  codigo:      { type: String, default: "", trim: true, uppercase: true, maxlength: 40 },   // SKU: lo escribe el admin; único entre productos activos
-  categoria:   { type: String, default: "Sin categoria", trim: true },
-  proveedor:   { type: String, default: "", trim: true },
+  codigo:       { type: String, default: "", trim: true, uppercase: true, maxlength: 40 },   // SKU automático por categoría
+  categoria:    { type: String, default: "Sin categoria", trim: true },
+  presentacion: { type: String, default: "", trim: true, maxlength: 60 },   // ej. "500g", "1L", "6 unidades"
+  proveedor:    { type: String, default: "", trim: true },
 
   // --- Cómo se vende ---
   unidad: {
@@ -22,8 +23,8 @@ const productoSchema = new mongoose.Schema({
 
   // --- Plata: colones ---
   precioCompra: { type: Number, required: true, min: 0 },   // costo
-  precioVenta:  { type: Number, required: true, min: 0 },   // sin IVA
-  aplicaIva:    { type: Boolean, default: true },    // false = este producto no lleva IVA
+  precioVenta:  { type: Number, required: true, min: 0 },
+  aplicaIva:    { type: Boolean, default: false },   // conservado solo por compatibilidad con registros históricos
 
   // --- Existencias: admiten decimales (12.5 kg). Solo cambian con movimientos de stock ---
   stock:       { type: Number, default: 0, min: 0 },

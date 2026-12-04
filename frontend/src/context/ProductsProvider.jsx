@@ -3,7 +3,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useCapabilities } from '../hooks/useCapabilities'
 import { useToast } from '../hooks/useToast'
 import { createCategory, createProduct, deleteProduct, getCategories, getProducts, updateProduct, uploadImage } from '../services/productService'
-import { adjustStock } from '../services/stockService'
+import { adjustStock, reconcileStock } from '../services/stockService'
 import { CATEGORIAS_SUGERIDAS } from '../utils/constants'
 import { norm } from '../utils/format'
 import { aPayload, categoriasPresentes, validarProducto } from '../utils/products'
@@ -117,11 +117,11 @@ export default function ProductsProvider({ children }) {
     }
   }, [toast])
 
-  // Botones + y − del inventario (con la extensión queda anotado como ingreso o ajuste)
-  const ajustar = useCallback(async (producto, delta, nota) => {
+  // Botones + y − o modal de movimiento del inventario (con la extensión queda anotado en el historial)
+  const ajustar = useCallback(async (producto, delta, nota, tipo) => {
     if (producto.stock + delta < 0) return { error: 'No hay stock suficiente para bajar esa cantidad.' }
     try {
-      const guardado = await adjustStock(producto, delta, { full, nota })
+      const guardado = await adjustStock(producto, delta, { full, nota, tipo })
       setProductos((ps) => ps.map((p) => (p._id === guardado._id ? guardado : p)))
       return { ok: true }
     } catch (err) {
@@ -130,9 +130,21 @@ export default function ProductsProvider({ children }) {
     }
   }, [full, toast])
 
+  const conciliar = useCallback(async (producto, conteoFisico, nota) => {
+    try {
+      const res = await reconcileStock(producto._id, { conteoFisico, nota })
+      if (res.producto) {
+        setProductos((ps) => ps.map((p) => (p._id === res.producto._id ? res.producto : p)))
+      }
+      return { ok: true, ...res }
+    } catch (err) {
+      return { error: err.message }
+    }
+  }, [])
+
   const valor = useMemo(
-    () => ({ productos, categorias, cargando: cargando || cargandoCaps, error, cargar, guardar, eliminar, ajustar, crearCategoria }),
-    [productos, categorias, cargando, cargandoCaps, error, cargar, guardar, eliminar, ajustar, crearCategoria],
+    () => ({ productos, categorias, cargando: cargando || cargandoCaps, error, cargar, guardar, eliminar, ajustar, conciliar, crearCategoria }),
+    [productos, categorias, cargando, cargandoCaps, error, cargar, guardar, eliminar, ajustar, conciliar, crearCategoria],
   )
   return <ProductsContext.Provider value={valor}>{children}</ProductsContext.Provider>
 }

@@ -30,15 +30,15 @@
   --color-oro: var(--c-oro);         --color-oro-fuerte: var(--c-oro-fuerte); --color-oro-claro: var(--c-oro-claro);
   --color-oro-pastel: var(--c-oro-pastel); --color-sobre-oro: var(--c-sobre-oro);
   --color-peligro: var(--c-peligro); --color-exito: var(--c-exito);
-  --font-title: 'Cinzel', serif;
-  --font-sans: 'Plus Jakarta Sans', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-title: 'Lora', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'Plus Jakarta Sans', system-ui, sans-serif;
   --shadow-brillo: var(--brillo);
 }
 
 @layer base {
   html, body { background: var(--c-fondo); }
-  body { margin: 0; font-family: var(--font-sans); color: var(--c-texto); -webkit-font-smoothing: antialiased; transition: background .2s, color .2s; }
+  body { margin: 0; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--c-texto); -webkit-font-smoothing: antialiased; transition: background .2s, color .2s; }
   #root { min-height: 100vh; }
   ::selection { background: var(--c-oro); color: var(--c-sobre-oro); }
   button { cursor: pointer; }
@@ -74,7 +74,7 @@
   .tarjeta { background: var(--c-card); border: 1px solid var(--c-linea); border-radius: 1rem; }
   .metrica { background: var(--c-card); border: 1px solid var(--c-linea); border-radius: .75rem; padding: 1.25rem; height: 100%; }
   .metrica-etiqueta { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--c-apagado); }
-  .metrica-valor { font-family: var(--font-mono); font-size: 1.75rem; font-weight: 700; color: var(--c-titulo); margin-top: .5rem; line-height: 1.2; }
+  .metrica-valor { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 1.75rem; font-weight: 700; color: var(--c-titulo); margin-top: .5rem; line-height: 1.2; }
   .tabla-caja { background: var(--c-card); border: 1px solid var(--c-linea); border-radius: .75rem; overflow: hidden; }
   .tabla { width: 100%; text-align: left; border-collapse: collapse; }
   .tabla thead tr { background: var(--c-panel); border-bottom: 1px solid var(--c-linea); }
@@ -82,7 +82,7 @@
   .tabla tbody tr { border-top: 1px solid var(--c-linea); transition: background .15s; }
   .tabla tbody tr:first-child { border-top: 0; }
   .tabla tbody tr:hover { background: var(--c-fila); }
-  .tabla td { padding: 1rem; font-family: var(--font-mono); font-size: .75rem; vertical-align: middle; }
+  .tabla td { padding: 1rem; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: .8125rem; vertical-align: middle; }
   .estado { display: inline-block; padding: .125rem .5rem; border-radius: .25rem; font-family: var(--font-mono); font-size: 10px; border: 1px solid; white-space: nowrap; }
   .estado-crit { color: var(--c-peligro); background: color-mix(in srgb, var(--c-peligro) 10%, transparent); border-color: color-mix(in srgb, var(--c-peligro) 30%, transparent); }
   .estado-bajo { color: var(--c-oro); background: color-mix(in srgb, var(--c-oro) 10%, transparent); border-color: color-mix(in srgb, var(--c-oro) 30%, transparent); }
@@ -95,14 +95,95 @@
   .nota strong { color: var(--c-oro-claro); }
   .error-texto { color: var(--c-peligro); font-size: .75rem; font-weight: 600; min-height: 1rem; }
   .giro { display: inline-block; width: .9rem; height: .9rem; border: 2px solid var(--c-linea2); border-top-color: var(--c-oro); border-radius: 50%; animation: gira .8s linear infinite; vertical-align: -2px; margin-right: .5rem; }
+  .mano-saludando { animation: saludar-mano .55s ease-in-out infinite alternate; }
+  .despedida-entrar { animation: despedida-entrar .25s ease-out both; }
 }
 @keyframes gira { to { transform: rotate(360deg); } }
+@keyframes saludar-mano { from { transform: rotate(-10deg); } to { transform: rotate(18deg); } }
+@keyframes despedida-entrar { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 
-/* Impresión de reportes solo se imprime el contenido, con fondo blanco */
+.solo-imprimir { display: none; }
+
+/* Impresión de reportes y comprobante térmico/PDF en una sola hoja */
 @media print {
-  html, body { background: #fff !important; color: #000 !important; }
+  @page { size: auto; margin: 3mm; }
+  html, body { background: #fff !important; color: #111827 !important; min-height: 0 !important; height: auto !important; font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important; }
   .no-imprimir { display: none !important; }
-  .tarjeta, .metrica, .tabla-caja { border-color: #bbb !important; background: #fff !important; box-shadow: none !important; }
-  .tabla th, .tabla td, .metrica-valor, .metrica-etiqueta { color: #000 !important; }
+  .solo-imprimir { display: block !important; }
+
+  .print-reporte { padding: 5mm 7mm !important; color: #111827 !important; }
+  .print-reporte > * + * { margin-top: 10px !important; }
+  .print-reporte h1 { font-size: 14pt !important; line-height: 1.2 !important; color: #111827 !important; }
+  .print-reporte h2 { font-size: 11pt !important; line-height: 1.25 !important; color: #111827 !important; }
+  .print-reporte .text-apagado, .print-reporte .text-tenue { color: #374151 !important; }
+  .print-reporte .tarjeta, .print-reporte .metrica {
+    padding: 6px 8px !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .print-reporte .metrica-valor { font-size: 12pt !important; color: #111827 !important; font-variant-numeric: tabular-nums !important; }
+  .print-reporte .metrica-etiqueta { font-size: 8pt !important; color: #374151 !important; }
+  .print-reporte .tabla-caja {
+    overflow: visible !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 4px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .print-reporte .tabla {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    font-size: 8.5pt !important;
+    line-height: 1.3 !important;
+  }
+  .print-reporte .tabla th {
+    background: #1f2937 !important;
+    color: #fff !important;
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+    padding: 4px 5px !important;
+    border-bottom: 1px solid #111827 !important;
+    word-wrap: break-word !important;
+    overflow-wrap: anywhere !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-reporte .tabla td {
+    color: #111827 !important;
+    padding: 4px 5px !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    font-variant-numeric: tabular-nums !important;
+    word-wrap: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  .print-reporte .tabla tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+
+  body.imprimiendo-comprobante #root { display: none !important; }
+  body.imprimiendo-comprobante .comprobante-overlay {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+  body.imprimiendo-comprobante .comprobante-contenedor {
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  body.imprimiendo-comprobante .comprobante-ticket {
+    max-width: 80mm !important;
+    padding: 2mm 3mm !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

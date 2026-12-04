@@ -16,16 +16,17 @@ export function useCheckout() {
   const { full } = useCapabilities()
   const { toast } = useToast()
 
-  return useCallback(async (recibido) => {
+  return useCallback(async (recibido, { metodoPago = 'efectivo', referenciaPago = '', idempotencyKey } = {}) => {
     const t = calcularTotales(ticket, productos)
     if (!ticket.length) return { error: 'El ticket está vacío.' }
-    if (recibido < t.total) return { error: 'El monto recibido no alcanza.' }
+    const monto = metodoPago === 'efectivo' ? recibido : t.total
+    if (monto < t.total) return { error: 'El monto recibido no alcanza.' }
     try {
-      const venta = await createSale({ lines: ticket, products: productos, received: recibido, full })
+      const venta = await createSale({ lines: ticket, products: productos, received: monto, metodoPago, referenciaPago, idempotencyKey, full })
       await cargar()
       vaciar()
-      toast(full ? `Venta registrada. Vuelto: ${crc(venta.vuelto)}` : `Stock actualizado. Vuelto: ${crc(recibido - t.total)}`)
-      return { ok: true }
+      toast(full ? `Venta #${venta.numero} registrada. Vuelto: ${crc(venta.vuelto)}` : `Stock actualizado. Vuelto: ${crc(monto - t.total)}`)
+      return { ok: true, venta }
     } catch (err) {
       await cargar()
       return { error: 'No se pudo completar la venta: ' + err.message }

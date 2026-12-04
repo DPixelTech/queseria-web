@@ -1,10 +1,20 @@
 // Valores fijos de la aplicación. Si el negocio cambia una regla, se cambia aquí.
 
-export const IVA = 0.13 // el punto de venta suma el 13 % sobre el subtotal (el servidor usa el mismo valor)
+export const METODOS_PAGO = [
+  { id: 'efectivo', etiqueta: 'Efectivo' },
+  { id: 'sinpe', etiqueta: 'SINPE Móvil' },
+  { id: 'tarjeta', etiqueta: 'Tarjeta' },
+]
+
+export const ETIQUETA_METODO_PAGO = {
+  efectivo: 'Efectivo',
+  sinpe: 'SINPE Móvil',
+  tarjeta: 'Tarjeta',
+}
 
 // Categorías que ofrece el formulario. En el backend "categoria" es texto libre,
 // así que los filtros del catálogo se arman con las categorías que realmente existan en los datos.
-export const CATEGORIAS_SUGERIDAS = ['Quesos', 'Lácteos', 'Repostería', 'Pan', 'Helados', 'Tortillas']
+export const CATEGORIAS_SUGERIDAS = ['Quesos', 'Lácteos', 'Pan', 'Repostería', 'Helados', 'Tortillas', 'Empacados', 'Otros Alimentos']
 
 // Unidades en que se vende un producto (el backend valida esta misma lista)
 export const UNIDADES = ['unidades', 'kg', 'g', 'L', 'ml', 'trenzas']
@@ -18,9 +28,9 @@ export const ROLES = { admin: 'Administrador', jefe: 'Jefe de inventario', emple
 
 // Qué módulos puede abrir cada rol (con la extensión del backend). Sin la extensión no hay roles y se ve todo.
 export const PERMISOS = {
-  admin: ['catalogo', 'inventario', 'ventas', 'reportes', 'usuarios', 'perfil'],
-  jefe: ['catalogo', 'inventario', 'ventas', 'reportes', 'perfil'],
-  empleado: ['catalogo', 'ventas', 'perfil'],
+  admin: ['catalogo', 'inventario', 'compras', 'ventas', 'caja', 'solicitudes', 'reportes', 'usuarios', 'perfil'],
+  jefe: ['catalogo', 'inventario', 'compras', 'ventas', 'caja', 'solicitudes', 'reportes', 'perfil'],
+  empleado: ['catalogo', 'inventario', 'ventas', 'caja', 'solicitudes', 'perfil'],
 }
 
 // Estado del stock según el stockMinimo de CADA producto:

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { DECIMALES_STOCK, IVA, MAX_LINEAS_VENTA } from "../config/constantes.js";
+import { DECIMALES_STOCK, MAX_LINEAS_VENTA, METODOS_PAGO } from "../config/constantes.js";
 import { siguienteNumero } from "../models/Contador.js";
 import MovimientoStock from "../models/MovimientoStock.js";
 import Producto from "../models/Producto.js";
@@ -29,8 +29,23 @@ function agruparLineas(items) {
 }
 
 // Registra una venta completa. Los precios y costos salen SIEMPRE de la base de datos, nunca del navegador.
-export async function registrarVenta({ items, recibido, usuario }) {
+export async function registrarVenta({ items, recibido, metodoPago = "efectivo", referenciaPago = "", idempotencyKey, usuario }) {
   const cantidades = agruparLineas(items);
+  const metodo = typeof metodoPago === "string" ? metodoPago.trim().toLowerCase() : "";
+  if (!METODOS_PAGO.includes(metodo)) {
+    throw new ErrorHttp(400, `Método de pago no válido. Usa: ${METODOS_PAGO.join(", ")}`);
+  }
+
+  let claveIdempotencia;
+  if (idempotencyKey !== undefined && idempotencyKey !== null && String(idempotencyKey).trim() !== "") {
+    claveIdempotencia = String(idempotencyKey).trim();
+    if (claveIdempotencia.length > 100) {
+      throw new ErrorHttp(400, "La clave de idempotencia es demasiado larga");
+    }
+    const existente = await Venta.findOne({ idempotencyKey: claveIdempotencia });
+    if (existente) return existente;
+  }
+
   const pagado = leerNumero(recibido);
   if (!Number.isFinite(pagado) || pagado < 0) throw new ErrorHttp(400, "El monto recibido no es válido");
 
@@ -39,9 +54,8 @@ export async function registrarVenta({ items, recibido, usuario }) {
     throw new ErrorHttp(404, "Uno o más productos ya no existen. Actualiza el catálogo");
   }
 
-  // --- Cálculo con los datos reales del producto ---
+  // --- Cálculo con los datos reales del producto (sin IVA operativo) ---
   let sumaVenta = 0;
-  let sumaGravada = 0;   // lo vendido en productos que SÍ llevan IVA
   let sumaCosto = 0;
   const lineas = productos.map((producto) => {
     const cantidad = cantidades.get(String(producto._id));
@@ -49,16 +63,14 @@ export async function registrarVenta({ items, recibido, usuario }) {
     if (producto.stock < cantidad) {
       throw new ErrorHttp(409, `Inventario insuficiente de ${producto.nombre}. Disponible: ${producto.stock} ${producto.unidad}`);
     }
-    const aplicaIva = producto.aplicaIva !== false;   // los productos antiguos (sin el campo) llevan IVA
     sumaVenta += producto.precioVenta * cantidad;
     sumaCosto += producto.precioCompra * cantidad;
-    if (aplicaIva) sumaGravada += producto.precioVenta * cantidad;
     return {
       producto: producto._id,
       nombre: producto.nombre,
       codigo: producto.codigo,
       unidad: producto.unidad,
-      aplicaIva,
+      aplicaIva: false,
       cantidad,
       precioUnitario: producto.precioVenta,
       costoUnitario: producto.precioCompra,
@@ -67,11 +79,9 @@ export async function registrarVenta({ items, recibido, usuario }) {
     };
   });
 
-  // Mismo cálculo que el punto de venta: se redondea a colones enteros. El IVA solo se cobra sobre los productos
-  // que lo llevan; los que no, se suman al subtotal pero no pagan impuesto.
   const subtotal = redondear(sumaVenta);
-  const iva = redondear(redondear(sumaGravada) * IVA);
-  const total = subtotal + iva;
+  const iva = 0;
+  const total = subtotal;
   const costoTotal = redondear(sumaCosto);
   if (pagado < total) throw new ErrorHttp(400, "El monto recibido no alcanza");
 
@@ -104,8 +114,11 @@ export async function registrarVenta({ items, recibido, usuario }) {
       productos: lineas,
       subtotal, iva, total, costoTotal,
       ganancia: subtotal - costoTotal,
+      metodoPago: metodo,
+      referenciaPago: String(referenciaPago ?? "").trim().slice(0, 80),
       recibido: pagado,
       vuelto: redondear(pagado - total),
+      ...(claveIdempotencia ? { idempotencyKey: claveIdempotencia } : {}),
       usuario: usuario.id,
       usuarioNombre: usuario.nombre,
     });

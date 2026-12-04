@@ -1,8 +1,9 @@
 import { ZONA_HORARIA } from "../config/constantes.js";
+import CierreCaja from "../models/CierreCaja.js";
 import MovimientoStock from "../models/MovimientoStock.js";
 import Venta from "../models/venta.js";
 import { redondear } from "../utils/numeros.js";
-import { rangoDelMes, sumarMeses } from "../utils/fechas.js";
+import { rangoDelMes, rangoDeSemana, sumarDias, sumarMeses } from "../utils/fechas.js";
 
 const enRango = ({ desde, hasta }) => ({ createdAt: { $gte: desde, $lt: hasta } });
 const margen = (ganancia, ingresos) => (ingresos > 0 ? Math.round((ganancia / ingresos) * 100) : 0);
@@ -54,7 +55,7 @@ async function filasPorProducto(rango) {
       } },
     ]),
     MovimientoStock.aggregate([
-      { $match: { ...enRango(rango), tipo: "entrada" } },
+      { $match: { ...enRango(rango), tipo: { $in: ["entrada", "compra"] } } },
       { $group: {
         _id: "$producto",
         nombre: { $last: "$nombreProducto" },
@@ -110,16 +111,95 @@ function rentabilidad(filas, cuantos = 5) {
   };
 }
 
-export async function reporteMensual(mes) {
-  const rango = rangoDelMes(mes);
-  const rangoAnterior = rangoDelMes(sumarMeses(mes, -1));
+// E. Movimientos de stock del mes por tipo + detalle de mermas
+async function movimientosDelMes(rango) {
+  const [porTipo, mermas] = await Promise.all([
+    MovimientoStock.aggregate([
+      { $match: enRango(rango) },
+      { $group: { _id: "$tipo", movimientos: { $sum: 1 }, cantidadTotal: { $sum: "$cantidad" } } },
+      { $project: { _id: 0, tipo: "$_id", movimientos: 1, cantidadTotal: { $round: ["$cantidadTotal", 3] } } },
+      { $sort: { movimientos: -1 } },
+    ]),
+    MovimientoStock.find({ ...enRango(rango), tipo: "merma" })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean(),
+  ]);
+  return { porTipo, mermas };
+}
 
-  const [totales, anterior, productos, porDia] = await Promise.all([
+// F. Cierres de caja y diferencias de efectivo del mes
+async function cierresDelMes(rango) {
+  const lista = await CierreCaja.find({
+    estado: { $ne: "abierta" },
+    fechaCierre: { $gte: rango.desde, $lt: rango.hasta },
+  })
+    .sort({ fechaCierre: -1 })
+    .limit(100)
+    .lean();
+
+  let totalDiferencia = 0;
+  let totalFaltantes = 0;
+  let totalSobrantes = 0;
+  for (const c of lista) {
+    const dif = Number(c.diferencia) || 0;
+    totalDiferencia += dif;
+    if (dif < 0) totalFaltantes += dif;
+    if (dif > 0) totalSobrantes += dif;
+  }
+
+  return {
+    cantidad: lista.length,
+    totalDiferencia: redondear(totalDiferencia),
+    totalFaltantes: redondear(totalFaltantes),
+    totalSobrantes: redondear(totalSobrantes),
+    conDiferencia: lista.filter((c) => c.diferencia !== 0).length,
+    lista,
+  };
+}
+
+async function generarReporteRango({ rango, rangoAnterior, extra }) {
+  const [totales, anterior, productos, porDia, movimientos, cierres] = await Promise.all([
     totalesDelMes(rango),
     totalesDelMes(rangoAnterior),
     filasPorProducto(rango),
     ventasPorDia(rango),
+    movimientosDelMes(rango),
+    cierresDelMes(rango),
   ]);
 
-  return { mes, totales, anterior, productos, porDia, rentabilidad: rentabilidad(productos) };
+  const masVendidos = [...productos]
+    .filter((f) => f.vendidas > 0)
+    .sort((a, b) => b.vendidas - a.vendidas || b.ingresos - a.ingresos)
+    .slice(0, 10);
+
+  return {
+    ...extra,
+    totales,
+    anterior,
+    productos,
+    porDia,
+    rentabilidad: rentabilidad(productos),
+    masVendidos,
+    resumenMovimientos: movimientos.porTipo,
+    mermas: movimientos.mermas,
+    cierres,
+  };
+}
+
+export function reporteMensual(mes) {
+  const rango = rangoDelMes(mes);
+  const rangoAnterior = rangoDelMes(sumarMeses(mes, -1));
+  return generarReporteRango({ rango, rangoAnterior, extra: { tipo: "mensual", mes } });
+}
+
+export function reporteSemanal(semanaInicio) {
+  const rango = rangoDeSemana(semanaInicio);
+  const semanaPrevia = sumarDias(semanaInicio, -7);
+  const rangoAnterior = rangoDeSemana(semanaPrevia);
+  return generarReporteRango({
+    rango,
+    rangoAnterior,
+    extra: { tipo: "semanal", semana: semanaInicio, semanaFin: sumarDias(semanaInicio, 6) },
+  });
 }

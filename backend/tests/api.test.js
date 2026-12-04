@@ -81,7 +81,9 @@ test("CORS: solo se permite el frontend configurado", async () => {
 test("permisos por rol", async () => {
   const empleado = simularUsuario("empleado");
   assert.equal((await pedir("/productos", { metodo: "POST", token: empleado, cuerpo: {} })).status, 403);
-  assert.equal((await pedir("/productos/665f1f1f1f1f1f1f1f1f1f1f/stock", { metodo: "POST", token: empleado, cuerpo: { delta: 1 } })).status, 403);
+  assert.equal((await pedir("/productos/665f1f1f1f1f1f1f1f1f1f1f", { metodo: "DELETE", token: empleado })).status, 403);
+  assert.equal((await pedir("/solicitudes/665f1f1f1f1f1f1f1f1f1f1f/aprobar", { metodo: "POST", token: empleado })).status, 403);
+  assert.equal((await pedir("/productos/665f1f1f1f1f1f1f1f1f1f1f/stock", { metodo: "POST", token: empleado, cuerpo: { delta: 1, tipo: "entrada" } })).status, 400); // exige nota obligatoria
   assert.equal((await pedir("/reportes/mensual", { token: empleado })).status, 403);
   assert.equal((await pedir("/usuarios", { token: empleado })).status, 403);
 

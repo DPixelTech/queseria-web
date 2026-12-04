@@ -50,3 +50,25 @@ export function rangoDelDia(fecha) {
   if (ida !== fecha) throw new ErrorHttp(400, "La fecha indicada no existe");
   return { desde, hasta: new Date(desde.getTime() + MS_DIA) };
 }
+
+export function sumarDias(fecha, dias) {
+  const { desde } = rangoDelDia(fecha);
+  const desplazada = new Date(desde.getTime() + dias * MS_DIA);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA_HORARIA }).format(desplazada);
+}
+
+// Lunes de la semana actual en Costa Rica (AAAA-MM-DD)
+export function semanaActual() {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA_HORARIA }).format(new Date());
+  const { desde } = rangoDelDia(hoy);
+  const diaSemana = (desde.getUTCDay() + 6) % 7; // 0 = lunes .. 6 = domingo (ajustado por UTC-6: usamos hora local)
+  const local = new Date(desde.getTime() - 6 * 60 * 60 * 1000);
+  const difLunes = (local.getUTCDay() + 6) % 7;
+  return sumarDias(hoy, -difLunes);
+}
+
+// Rango de 7 días exactos [fechaInicio, fechaInicio + 7d)
+export function rangoDeSemana(fechaInicio) {
+  const { desde } = rangoDelDia(fechaInicio);
+  return { desde, hasta: new Date(desde.getTime() + 7 * MS_DIA) };
+}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useCapabilities } from '../../hooks/useCapabilities'
 import { useProducts } from '../../hooks/useProducts'
-import { CATEGORIAS_SUGERIDAS, ETIQUETA_UNIDAD, IVA, UNIDADES } from '../../utils/constants'
-import { crc, norm } from '../../utils/format'
+import { CATEGORIAS_SUGERIDAS, ETIQUETA_UNIDAD, UNIDADES } from '../../utils/constants'
+import { norm } from '../../utils/format'
 import { FORMULARIO_VACIO, NUBE_CLOUDINARY, aFormulario, margenPct, urlImagen } from '../../utils/products'
 import Field from '../Field'
 import Modal from '../Modal'
@@ -87,16 +87,20 @@ export default function ProductModal({ product, onClose }) {
       return [...vistas.values()].sort((a, b) => a.localeCompare(b, 'es'))
   })() 
   const unidades = UNIDADES.includes(f.unidad) ? UNIDADES : [...UNIDADES, f.unidad] // producto antiguo con otra unidad
-  const precioVenta = Number(f.precioVenta)
   const margen = f.precioCompra !== '' && f.precioVenta !== '' ? margenPct(Number(f.precioCompra), Number(f.precioVenta)) : null
   const stockBloqueado = full && editando   // con la extensión el stock se cambia desde Inventario (queda en el historial)
+  const etiquetaCantidad = f.unidad === 'g'
+    ? (editando ? 'Stock actual (gramos)' : 'Cantidad / Peso en gramos')
+    : f.unidad === 'kg'
+      ? (editando ? 'Stock actual (kg)' : 'Cantidad / Peso en kg')
+      : (editando ? 'Stock actual' : 'Stock inicial')
 
   return (
-    <Modal title={editando ? 'Editar Producto' : 'Agregar Nuevo Producto'} onClose={onClose} wide>
+    <Modal title={editando ? `Editar Producto${product.codigo ? ` · ${product.codigo}` : ''}` : 'Agregar Nuevo Producto'} onClose={onClose} wide>
       <form onSubmit={enviar} className="space-y-3">
-        <Field id="p-nombre" label="Nombre del Producto" value={f.nombre} onChange={cambiar('nombre')} required maxLength={80} placeholder="Ej: Queso Parmesano Añejo" />
+        <Field id="p-nombre" label="Nombre del Producto" value={f.nombre} onChange={cambiar('nombre')} required maxLength={80} placeholder="Ej: Natilla OMAR 500g o Queso Cheddar" />
        <div className="grid gap-3 sm:grid-cols-2">
-          
+          <Field id="p-presentacion" label="Presentación / Contenido neto (opcional)" value={f.presentacion} onChange={cambiar('presentacion')} maxLength={60} placeholder="Ej: 500g, 1L, 6 unidades" hint="Para productos empacados vendidos por unidad" />
           <div>
             <Field id="p-categoria" label="Categoría" >
               <select id="p-categoria" className="campo" value={creandoCat ? NUEVA : f.categoria} onChange={elegirCategoria}>
@@ -125,21 +129,10 @@ export default function ProductModal({ product, onClose }) {
           </Field>
           <Field id="p-compra" label="Precio de Compra (₡)" type="number" min="0" step="1" value={f.precioCompra} onChange={cambiar('precioCompra')} required placeholder="3000" />
           <Field id="p-venta" label="Precio de Venta (₡)" type="number" min="0" step="1" value={f.precioVenta} onChange={cambiar('precioVenta')} required placeholder="4500" hint={margen !== null ? `Margen de ganancia: ${margen} %` : undefined} />
-        </div> 
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-linea2 bg-campo/50 p-3">
-            <div>
-               <label className="etiqueta !mb-0 cursor-pointer" htmlFor="p-iva">Aplicar I.V.A. ({Math.round(IVA * 100)} %)</label>
-            <p data-testid="estado-iva" className={`mt-1 font-mono text-[11px] ${f.aplicaIva ? 'text-exito' : 'text-oro'}`}>
-              {f.aplicaIva
-               ? `IVA ACTIVO: se suma el ${Math.round(IVA * 100)} % al vender${f.precioVenta !== '' && precioVenta >= 0 ? ` · precio con IVA: ${crc(precioVenta * (1 + IVA))}` : ''}`
-               : 'IVA DESACTIVADO: este producto se vende sin impuesto'}
-            </p>
-            </div>
-            <input id="p-iva" type="checkbox" role="switch" className="h-5 w-5 shrink-0 cursor-pointer accent-oro" checked={f.aplicaIva} onChange={(e) => setF({ ...f, aplicaIva: e.target.checked })} />  
         </div>
         
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field id="p-stock" label={editando ? 'Stock actual' : 'Stock inicial'} type="number" min="0" step="any" value={f.stock} onChange={cambiar('stock')} placeholder="50" disabled={stockBloqueado} hint={stockBloqueado ? 'Cámbialo desde Inventario' : undefined} />
+          <Field id="p-stock" label={etiquetaCantidad} type="number" min="0" step="any" value={f.stock} onChange={cambiar('stock')} placeholder={f.unidad === 'g' ? 'Ej: 500' : f.unidad === 'kg' ? 'Ej: 2.500' : '50'} disabled={stockBloqueado} hint={stockBloqueado ? 'Cámbialo desde Inventario' : undefined} />
           <Field id="p-minimo" label="Stock Mínimo" type="number" min="0" step="any" value={f.stockMinimo} onChange={cambiar('stockMinimo')} hint="Aviso de stock bajo" />
           <Field id="p-dias" label="Días de Vida" type="number" min="0" step="1" value={f.diasVida} onChange={cambiar('diasVida')} hint="Cuánto dura (opcional)" />
         </div>

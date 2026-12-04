@@ -46,6 +46,8 @@ beforeEach(() => {
   };
   
   Contador.findOneAndUpdate = async () => ({ valor: 7 });
+  Venta.findOne = async ({ idempotencyKey }) =>
+    ventasGuardadas.find((v) => v.idempotencyKey === idempotencyKey) || null;
   Venta.create = async (datos) => {
     if (fallarAlCrearVenta) throw new Error("falló la base");
     const venta = { _id: "venta1", ...datos };
@@ -57,21 +59,50 @@ beforeEach(() => {
   MovimientoStock.deleteMany = async () => { movimientosGuardados.length = 0; };
 });
 
-test("calcula subtotal, IVA 13 %, total, costo, ganancia y vuelto con datos de la base", async () => {
+test("calcula subtotal, total sin IVA, costo, ganancia, método de pago y vuelto con datos de la base", async () => {
   const venta = await registrarVenta({
     items: [{ producto: ID_A, cantidad: 2.5 }, { producto: ID_B, cantidad: 1 }],
     recibido: 20000,
+    metodoPago: "efectivo",
     usuario,
   });
   assert.equal(venta.subtotal, 11500);            // 2.5 × 4000 + 1 × 1500
-  assert.equal(venta.iva, 1495);                  // 13 %
-  assert.equal(venta.total, 12995);
+  assert.equal(venta.iva, 0);                     // sin IVA operativo
+  assert.equal(venta.total, 11500);
   assert.equal(venta.costoTotal, 7150);           // 2.5 × 2500 + 900
-  assert.equal(venta.ganancia, 4350);             // sin IVA
-  assert.equal(venta.vuelto, 7005);
+  assert.equal(venta.ganancia, 4350);
+  assert.equal(venta.metodoPago, "efectivo");
+  assert.equal(venta.vuelto, 8500);
   assert.equal(venta.numero, 7);
   assert.equal(venta.productos[0].precioUnitario > 0, true);
   assert.equal(venta.usuarioNombre, "Caja 1");
+});
+
+test("evita ventas duplicadas cuando se repite la clave de idempotencia y valida método de pago", async () => {
+  const primera = await registrarVenta({
+    items: [{ producto: ID_A, cantidad: 1 }],
+    recibido: 4000,
+    metodoPago: "sinpe",
+    referenciaPago: "SINPE-9988",
+    idempotencyKey: "clave-unica-1",
+    usuario,
+  });
+  assert.equal(primera.referenciaPago, "SINPE-9988");
+  const segunda = await registrarVenta({
+    items: [{ producto: ID_A, cantidad: 1 }],
+    recibido: 4000,
+    metodoPago: "sinpe",
+    idempotencyKey: "clave-unica-1",
+    usuario,
+  });
+  assert.equal(primera._id, segunda._id);
+  assert.equal(stock[ID_A], 9);
+  assert.equal(ventasGuardadas.length, 1);
+
+  await assert.rejects(
+    registrarVenta({ items: [{ producto: ID_A, cantidad: 1 }], recibido: 4000, metodoPago: "cripto", usuario }),
+    (e) => e.status === 400 && /Método de pago/.test(e.message),
+  );
 });
 
 test("descuenta el stock y guarda un movimiento de venta por línea", async () => {
@@ -100,7 +131,7 @@ test("no vende más de lo que hay y no toca el inventario", async () => {
 
 test("rechaza si el monto recibido no alcanza", async () => {
   await assert.rejects(
-    registrarVenta({ items: [{ producto: ID_A, cantidad: 1 }], recibido: 4000, usuario }),
+    registrarVenta({ items: [{ producto: ID_A, cantidad: 1 }], recibido: 3999, usuario }),
     (e) => e.status === 400 && /no alcanza/.test(e.message),
   );
   assert.equal(stock[ID_A], 10);

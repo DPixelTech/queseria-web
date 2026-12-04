@@ -6,4 +6,4 @@ export function baseDeLaUri(uri = "") {
   return coincidencia ? decodeURIComponent(coincidencia[1]) : "";
 }
 // Base que usará el sistema: la de la cadena de conexión o, si no indica ninguna, "queseria" (nunca "test")
-export const baseElegida = (uri) => baseDeLaUri(uri) || BASE_DE_DATOS;
+export const baseElegida = (uri) => baseDeLaUri(uri) || BASE_DE_DATOS;   

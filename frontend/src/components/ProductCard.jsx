@@ -29,7 +29,9 @@ export default function ProductCard({ product: p }) {
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div>
           {p.proveedor && <span className="mb-1 block font-mono text-[11px] text-oro-pastel/70">{p.proveedor}</span>}
-          <h3 className="mb-2 font-title text-base font-bold leading-snug text-titulo">{p.nombre}</h3>
+          <h3 className="mb-2 font-title text-base font-bold leading-snug text-titulo">
+            {p.nombre}{p.presentacion ? <span className="ml-1.5 font-mono text-xs font-normal text-oro-claro">({p.presentacion})</span> : ''}
+          </h3>
           {p.descripcion && <p className="text-xs leading-relaxed text-apagado">{p.descripcion}</p>}
         </div>
         <div className="flex items-end justify-between gap-2 border-t border-linea pt-4">
@@ -38,7 +40,6 @@ export default function ProductCard({ product: p }) {
             {venc && <span className={`block font-mono text-[10px] uppercase ${venc.estado === 'vencido' ? 'text-peligro' : venc.estado === 'pronto' ? 'text-oro' : 'text-tenue'}`}>{venc.estado === 'vencido' ? 'VENCIDO' : 'VENCE'}: {fechaCorta(venc.fecha)}</span>}
             <span className="font-mono text-xl font-bold text-oro-claro">{crc(p.precioVenta)}</span>
             <span className="ml-1 font-mono text-[10px] uppercase text-tenue">/ {unidadCorta(p.unidad)}</span>
-            <span className="ml-1 font-mono text-[10px] uppercase text-tenue" data-testid="etiqueta-iva">{p.aplicaIva === false ? "· sin IVA" : "+ IVA"}</span>
           </div>
           <button type="button" className="boton-oro" onClick={() => agregar(p)} disabled={p.stock <= 0}>
             {p.stock <= 0 ? 'Agotado' : <><Icon name="mas" size={14} />Agregar</>}

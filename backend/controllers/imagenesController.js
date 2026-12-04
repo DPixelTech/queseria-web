@@ -1,9 +1,10 @@
 import { subirImagen } from "../config/cloudinary.js";
+import { FORMATOS_IMAGEN, exigirArchivoValido } from "../middlewares/subida.js";
 import { ErrorHttp } from "../utils/errores.js";
 
 // POST /api/imagenes (campo "imagen") -> { imagen: "nombre corto en Cloudinary" }
 export async function subirFoto(req, res) {
-  if (!req.file) throw new ErrorHttp(400, "No llegó ninguna imagen");
+  exigirArchivoValido(req.file, FORMATOS_IMAGEN);
   try {
     res.status(201).json({ imagen: await subirImagen(req.file) });
   } catch (error) {

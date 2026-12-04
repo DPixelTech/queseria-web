@@ -7,3 +7,9 @@ export async function getMonthlyReport(mes) {
   const { data } = await api.get('/reportes/mensual', { params: { mes } })
   return data
 }
+
+export async function getReport({ tipo = 'mensual', mes, semana } = {}) {
+  const params = tipo === 'semanal' ? { tipo: 'semanal', semana } : { tipo: 'mensual', mes }
+  const { data } = await api.get('/reportes/mensual', { params })
+  return data
+}

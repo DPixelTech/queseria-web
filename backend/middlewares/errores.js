@@ -14,8 +14,8 @@ export function manejarErrores(error, req, res, _next) {
 
   if (error instanceof multer.MulterError) {
     const mensajes = {
-      LIMIT_FILE_SIZE: "La imagen pesa más de 5 MB",
-      LIMIT_UNEXPECTED_FILE: "El campo del archivo debe llamarse imagen",
+      LIMIT_FILE_SIZE: "El archivo pesa más de 5 MB",
+      LIMIT_UNEXPECTED_FILE: "Campo de archivo no esperado",
     };
     return res.status(400).json({ error: mensajes[error.code] || error.message });
   }

@@ -1,7 +1,8 @@
 
 // Reglas fijas del negocio. Si algo cambia (por ejemplo el IVA), se cambia solo aquí.
 
-export const IVA = 0.13;
+export const IVA = 0;
+export const METODOS_PAGO = Object.freeze(["efectivo", "sinpe", "tarjeta"]);
 export const DECIMALES_STOCK = 3;
 export const ZONA_HORARIA = "America/Costa_Rica";
 export const OFFSET_ZONA = "-06:00";

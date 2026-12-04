@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
-  ajustarStock, crearProducto, editarProducto, eliminarProducto,
-  listarMovimientos, listarProductos, obtenerProducto,
+  ajustarStock, conciliarStock, crearProducto, editarProducto, eliminarProducto,
+  listarMovimientos, listarProductos, listarTodosMovimientos, obtenerProducto,
 } from "../controllers/productosController.js";
 import { ROL } from "../config/roles.js";
 import { verificarRol, verificarToken } from "../middlewares/auth.js";
@@ -13,13 +13,15 @@ const adminOJefe = verificarRol(ROL.ADMIN, ROL.JEFE);
 
 router.use(verificarToken);
 
+router.get("/movimientos/historial", adminOJefe, listarTodosMovimientos);
 router.get("/", listarProductos);                                         // todos los roles
 router.get("/:id", validarId, obtenerProducto);
 router.post("/", soloAdmin, crearProducto);
 router.put("/:id", soloAdmin, validarId, editarProducto);
 router.delete("/:id", soloAdmin, validarId, eliminarProducto);
 
-router.post("/:id/stock", adminOJefe, validarId, ajustarStock);           // entradas, salidas y ajustes
-router.get("/:id/movimientos", adminOJefe, validarId, listarMovimientos); // historial
+router.post("/:id/stock", validarId, ajustarStock);                        // los 3 roles pueden registrar entradas/mermas/ajustes con trazabilidad
+router.post("/:id/conciliar", adminOJefe, validarId, conciliarStock);     // conciliación físico-digital
+router.get("/:id/movimientos", validarId, listarMovimientos);             // historial por producto
 
 export default router;

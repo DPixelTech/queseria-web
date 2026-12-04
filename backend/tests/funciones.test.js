@@ -1,3 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { jwtSecretDebil } from "../config/env.js";
+import { cantidadAdmitida, exigirCantidadAdmitida } from "../utils/unidades.js";
+
 const { claveDeTexto } = await import("../utils/texto.js");
 const { limpiarCategoria } = await import("../services/categoriaService.js");
 const { baseDeLaUri, baseElegida } = await import("../config/baseDeDatos.js");

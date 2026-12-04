@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from './Icon'
 
 // Ventana emergente con el diseño de tu modal: fondo oscuro con desenfoque, borde dorado y título Cinzel.
@@ -10,8 +11,8 @@ export default function Modal({ title, onClose, children, wide = false, danger =
     return () => document.removeEventListener('keydown', onEsc)
   }, [onClose])
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className={`max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-2xl border bg-card p-6 shadow-brillo ${wide ? 'max-w-2xl' : 'max-w-lg'} ${danger ? 'border-peligro/50' : 'border-oro/40'}`}>
         <div className="mb-4 flex items-center justify-between border-b border-linea pb-3">
@@ -20,6 +21,7 @@ export default function Modal({ title, onClose, children, wide = false, danger =
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

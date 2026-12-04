@@ -13,6 +13,7 @@ export default function InventoryReport({ products }) {
   const potencial = rentabilidadPotencial(products)
   const porMargen = [...potencial].sort((a, b) => b.margen - a.margen)
   const alertas = productosConAlerta(products)
+  const agotados = products.filter((p) => p.stock <= 0)
   const vencen = productosPorVencer(products)
   const mas = porMargen.slice(0, Math.ceil(Math.min(10, porMargen.length) / 2))
   const menos = porMargen.slice(porMargen.length - Math.floor(Math.min(10, porMargen.length) / 2)).reverse()
@@ -43,6 +44,18 @@ export default function InventoryReport({ products }) {
       <Seccion titulo="Productos más rentables (por precio)"><Tabla filas={mas} /></Seccion>
       <Seccion titulo="Productos menos rentables (por precio)"><Tabla filas={menos} /></Seccion>
       <p className="font-mono text-[10px] text-tenue">Rentabilidad potencial: se calcula con los precios de compra y de venta de cada producto. La rentabilidad real (según lo que se vendió) necesita el historial de ventas de la extensión del backend.</p>
+
+      <Seccion titulo="Productos agotados (stock en 0)">
+        <div className="tabla-caja"><div className="overflow-x-auto"><table className="tabla">
+          <thead><tr><th>Producto</th><th>Categoría</th><th>Stock Mínimo</th></tr></thead>
+          <tbody>
+            {agotados.length === 0 && <tr><td colSpan={3} className="!py-6 text-center text-tenue">No hay productos agotados.</td></tr>}
+            {agotados.map((p) => (
+              <tr key={p._id}><td><b className="text-titulo">{p.nombre}</b><span className="mt-0.5 block text-[10px] text-tenue">{p.codigo || 'Sin código'}</span></td><td className="text-apagado">{p.categoria}</td><td className="text-peligro font-bold">0 {unidadCorta(p.unidad)} (mín. {cantidad(p.stockMinimo)})</td></tr>
+            ))}
+          </tbody>
+        </table></div></div>
+      </Seccion>
 
       <Seccion titulo="Productos con stock bajo o crítico">
         <div className="tabla-caja"><div className="overflow-x-auto"><table className="tabla">

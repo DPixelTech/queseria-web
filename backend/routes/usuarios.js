@@ -5,6 +5,7 @@ import {
 } from "../controllers/usuariosController.js";
 import { ROL } from "../config/roles.js";
 import { verificarRol, verificarToken } from "../middlewares/auth.js";
+import { limitarCambioPassword } from "../middlewares/limitadores.js";
 import { validarId } from "../middlewares/validarId.js";
 
 const router = Router();
@@ -14,7 +15,7 @@ router.use(verificarToken);
 
 // Cada persona sobre su propia cuenta (van antes de las rutas con :id)
 router.patch("/yo", actualizarPerfil);
-router.post("/yo/password", cambiarPassword);
+router.post("/yo/password", limitarCambioPassword, cambiarPassword);
 router.delete("/yo", eliminarMiCuenta);
 
 // Administración de cuentas: solo administrador

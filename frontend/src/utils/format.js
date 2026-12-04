@@ -21,3 +21,20 @@ export const mesDe = (fecha) => { const d = new Date(fecha); return d.getFullYea
 export const ultimosMeses = (n = 12) => { const h = new Date(); return Array.from({ length: n }, (_, i) => mesDe(new Date(h.getFullYear(), h.getMonth() - i, 1))) }
 export const etiquetaMes = (m) => { const [y, mo] = m.split('-'); const t = new Date(y, mo - 1, 1).toLocaleDateString('es-CR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1) }
 export const etiquetaDia = (dia) => { const [y, m, d] = dia.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-CR', { weekday: 'short', day: 'numeric' }) }
+
+const fechaIsoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// Lunes de las últimas n semanas (más reciente primero)
+export const ultimasSemanas = (n = 12) => {
+  const hoy = new Date()
+  const difLunes = (hoy.getDay() + 6) % 7
+  const lunesActual = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - difLunes)
+  return Array.from({ length: n }, (_, i) => fechaIsoLocal(new Date(lunesActual.getFullYear(), lunesActual.getMonth(), lunesActual.getDate() - i * 7)))
+}
+
+export const etiquetaSemana = (inicio) => {
+  const [y, m, d] = inicio.split('-').map(Number)
+  const desde = new Date(y, m - 1, d)
+  const hasta = new Date(y, m - 1, d + 6)
+  return `${fechaCorta(desde)} – ${fechaCorta(hasta)}`
+}

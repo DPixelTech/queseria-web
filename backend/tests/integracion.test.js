@@ -107,16 +107,16 @@ prueba("stock: entradas, salidas, ajustes e historial; nunca negativo", async ()
   const h = await pedir(`/productos/${s.queso}/movimientos`, { token: s.jefe });
   assert.deepEqual(h.datos.map((m) => m.tipo).reverse(), ["entrada", "salida", "ajuste"]);
   assert.equal(h.datos[2].usuarioNombre, "Jefe Inventario");   // la entrada más antigua la hizo el jefe
-  assert.equal((await pedir(`/productos/${s.queso}/movimientos`, { token: s.empleado })).status, 403);
+  assert.equal((await pedir("/productos/movimientos/historial", { token: s.empleado })).status, 403);
 });
 
-prueba("venta: precios de la base, IVA 13 %, stock descontado, movimiento de venta", async () => {
+prueba("venta: precios de la base, sin IVA operativo, stock descontado, movimiento de venta", async () => {
   const r = await pedir("/ventas", { metodo: "POST", token: s.empleado, cuerpo: { items: [{ producto: s.queso, cantidad: 2.5 }, { producto: s.natilla, cantidad: 1 }], recibido: 20000, precio: 1 } });
   assert.equal(r.status, 201);
   assert.equal(r.datos.subtotal, 11500);
-  assert.equal(r.datos.iva, 1495);
-  assert.equal(r.datos.total, 12995);
-  assert.equal(r.datos.vuelto, 7005);
+  assert.equal(r.datos.iva, 0);
+  assert.equal(r.datos.total, 11500);
+  assert.equal(r.datos.vuelto, 8500);
   assert.equal(r.datos.ganancia, 4350);
   assert.equal(r.datos.usuarioNombre, "Caja Uno");
   s.venta1 = r.datos._id;
@@ -173,8 +173,8 @@ prueba("reporte mensual: totales, ingresadas vs vendidas, por día, comparación
   assert.equal(totales.transacciones, 4);
   // ventas del mes: 11500 (caja) + 3000 y 3000 (natillas) + 4000 (jefe), todas sin IVA
   assert.equal(totales.ingresos, 21500);
-  assert.equal(totales.ivaCobrado, 1495 + 390 + 390 + 520);
-  assert.equal(totales.ticketPromedio, Math.round((21500 + 2795) / 4));
+  assert.equal(totales.ivaCobrado, 0);
+  assert.equal(totales.ticketPromedio, Math.round(21500 / 4));
   assert.equal(anterior.transacciones, 0);
   assert.equal(porDia.length, 1);
   assert.equal(porDia[0].transacciones, 4);

@@ -43,5 +43,6 @@ export function iconoDeCategoria(categoria = '') {
   if (/helad/.test(c)) return 'helado'
   if (/repost|pan|dulce/.test(c)) return 'reposteria'
   if (/tortill|acompa/.test(c)) return 'escudo'
+  if (/empac|alimento|abarr/.test(c)) return 'inventario'
   return 'queso'
 }

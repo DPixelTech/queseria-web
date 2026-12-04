@@ -12,3 +12,5 @@ const crearLimitador = (limite, mensaje) =>
 // Frena los intentos repetidos de adivinar contraseñas o códigos
 export const limitarLogin = crearLimitador(10, "Demasiados intentos. Espera 15 minutos e inténtalo de nuevo");
 export const limitarRegistro = crearLimitador(10, "Demasiados intentos de registro. Espera 15 minutos");
+export const limitarCambioPassword = crearLimitador(10, "Demasiados cambios de contraseña. Espera 15 minutos");
+export const limitarSubidas = crearLimitador(60, "Demasiadas subidas de archivos. Espera unos minutos");
