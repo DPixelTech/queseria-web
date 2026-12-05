@@ -30,7 +30,7 @@ describe('Users (Agregar usuario y códigos de acceso)', () => {
     expect(screen.getByRole('button', { name: /Agregar usuario/i })).toBeInTheDocument()
     const btnCodigos = await screen.findByRole('button', { name: /Mostrar códigos de registro/i })
     await user.click(btnCodigos)
-    expect(screen.getByTestId('codigos-acceso')).toHaveTextContent('CODIGO_JEFE=JEF-456')
+    expect(screen.getByTestId('codigos-acceso')).toHaveTextContent('jefe: JEF-456')
     await user.click(screen.getByRole('button', { name: /Agregar usuario/i }))
     expect(screen.getByRole('heading', { name: 'Agregar usuario' })).toBeInTheDocument()
   })
